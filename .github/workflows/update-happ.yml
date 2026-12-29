@@ -1,0 +1,34 @@
+name: Refresh Happ test subscriptions
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-happ.yml'
+      - 'scripts/update_happ.py'
+permissions:
+  contents: write
+concurrency:
+  group: happ-test-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh test subscriptions
+        run: python3 scripts/update_happ.py
+      - name: Commit updated test files only
+        run: |
+          git add -- Happ-Test.txt Happ-Test-01.txt Happ-Test-02.txt
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Happ test subscriptions'
+          git push origin HEAD:main
